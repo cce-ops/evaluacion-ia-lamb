@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Evaluador de Presentaciones con IA{% endblock %}
+{% block header_title %}🎯 Evaluador de Presentaciones con IA{% endblock %}
+{% block header_sub %}Análisis estructurado con IA: contenido, estructura, diseño visual y comunicación. Sin notas numéricas.{% endblock %}
+{% block content %}
+
+<div style="display:grid;grid-template-columns:300px 1fr;gap:14px;align-items:start" id="layout-principal">
+  <!-- SIDEBAR -->
+  <aside class="card" style="padding:12px">
+    <h3 style="font-size:14px;margin-bottom:10px">⚙️ Configuración</h3>
+
+    <div style="border-top:1px solid #e5e7eb;margin-top:14px;padding-top:10px">
+      <h4 style="font-size:12px">📋 Rúbrica de evaluación <span class="help-q" data-tip="Pega la rúbrica o sube un TXT/PDF. La IA ajustará su feedback a esos criterios, sin notas.">?</span></h4>
+      <label class="btn btn-sm" style="display:inline-block;margin:6px 0">📎 Subir TXT/PDF<input type="file" id="file-rubrica" accept=".txt,.pdf" style="display:none" onchange="subirRubrica(this)" /></label>
+      <textarea id="rubrica-texto" rows="5" placeholder="Pega la rúbrica aquí o sube un archivo..." onchange="guardarRubrica()"></textarea>
+      <p id="fuente-rubrica" class="small"></p>
+    </div>
+
+    <div style="border-top:1px solid #e5e7eb;margin-top:12px;padding-top:10px">
+      <h4 style="font-size:12px">📚 Referencias <span class="help-q" data-tip="Sube presentaciones de años anteriores. La IA comparará tu trabajo con ellas como estándar.">?</span></h4>
+      <label class="btn btn-sm" style="display:inline-block;margin:6px 0">+ Añadir ejemplo<input type="file" id="file-ref" accept=".pdf,.pptx" style="display:none" onchange="anadirRef(this)" /></label>
+      <div id="lista-refs"></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div id="panel-subir">
+      <div class="card">
+        <h3 style="font-size:14px">📎 Sube tu presentación</h3>
+        <p class="small">Formatos: PDF (cada página → imagen) o PPTX (imágenes incrustadas). Máximo 30 diapositivas.</p>
+        <label class="btn pri" style="display:inline-block;margin:0">Elegir archivo<input type="file" id="file-pres" accept=".pdf,.pptx" style="display:none" onchange="subirPresentacion(this)" /></label>
+        <p id="estado-pres" class="small"></p>
+      </div>
+
+      <div id="resumen-config" class="card small"></div>
+
+      <div class="card" id="card-evaluar" style="display:none">
+        <button class="btn pri" onclick="evaluar()">Evaluar presentación</button>
+        <button class="btn secondary" onclick="reset()">Nueva evaluación</button>
+        <div id="logs" class="small mono" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <div id="panel-resultados" style="display:none">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h3 id="valoracion-global" style="font-size:18px"></h3>
+          <button class="btn btn-sm secondary" onclick="window.print()">🖨 Imprimir / PDF</button>
+        </div>
+        <p id="resumen" style="margin-top:8px"></p>
+        <p class="small" id="info-modelo"></p>
+      </div>
+      <div class="card"><h3 style="font-size:14px">📊 Criterios</h3><div id="criterios"></div></div>
+      <div class="card"><h3 style="font-size:14px">🖼️ Diapositivas</h3><div id="diapositivas"></div></div>
+      <button class="btn secondary" onclick="reset()">Evaluar otra presentación</button>
+    </div>
+  </main>
+</div>
+
+<script>window.sessionToken = {{ session_token|tojson }}; window.toolBase = {{ base|tojson }};</script>
+<script src="/static/presentaciones.js"></script>
+{% endblock %}

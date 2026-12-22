@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Generador de Exámenes con IA{% endblock %}
+{% block header_title %}📝 Generador de Exámenes con IA{% endblock %}
+{% block header_sub %}Convierte tus apuntes en un examen y corrígelo automáticamente. IA configurada por el servidor.{% endblock %}
+{% block content %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+  <button class="btn btn-sm secondary" id="btn-theme" onclick="cambiarTema()">Modo claro</button>
+</div>
+
+<!-- VISTA SETUP -->
+<section id="view-setup">
+  <div class="card">
+    <h2>1. Apuntes</h2>
+    <label>Texto / apuntes:</label>
+    <textarea id="notes" rows="8" placeholder="Pega aquí el texto de los apuntes..."></textarea>
+    <p class="small">O sube uno o varios ficheros (tienen prioridad):</p>
+    <label>Ficheros (.md, .txt, .docx, .pdf): <input type="file" id="f-files" multiple accept=".md,.markdown,.txt,.docx,.pdf" /></label>
+    <div id="extract-status" class="small">Sin fichero.</div>
+  </div>
+
+  <div class="card">
+    <h2>2. Generar examen</h2>
+    <label>Tipos de ejercicio a incluir:</label>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0">
+      <label style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:500"><input type="checkbox" id="t-test" checked style="width:auto" /> Tipo Test</label>
+      <label style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:500"><input type="checkbox" id="t-tf" checked style="width:auto" /> Verdadero o Falso</label>
+      <label style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:500"><input type="checkbox" id="t-def" checked style="width:auto" /> Definiciones</label>
+      <label style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:500"><input type="checkbox" id="t-short" checked style="width:auto" /> Problemas cortos</label>
+      <label style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:500"><input type="checkbox" id="t-long" checked style="width:auto" /> Problemas largos</label>
+    </div>
+    <label>Instrucciones para la IA (opcional):</label>
+    <textarea id="instr" rows="3" placeholder="Ej.: 5 preguntas test, 2 problemas cortos..."></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn pri" onclick="generar()">Generar examen</button>
+      <button class="btn secondary" onclick="cargarDemo()">Probar sin clave (demo)</button>
+    </div>
+    <div id="gen-status" class="small">Listo.</div>
+  </div>
+</section>
+
+<!-- VISTA EXAMEN -->
+<section id="view-exam" class="hidden">
+  <div class="card">
+    <h2 id="exam-title">Examen</h2>
+    <div id="exam-body"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn pri" onclick="corregir()">Corregir</button>
+      <button class="btn secondary" onclick="showView('view-setup')">Volver</button>
+    </div>
+    <div id="submit-status" class="small"></div>
+  </div>
+</section>
+
+<!-- VISTA RESULTADOS -->
+<section id="view-results" class="hidden">
+  <div class="card">
+    <h2>Resultados</h2>
+    <div id="score" style="font-size:26px;font-weight:800;color:#166534;margin:10px 0"></div>
+    <div id="results-body"></div>
+    <button class="btn secondary" style="margin-top:12px" onclick="nuevoExamen()">Nuevo examen</button>
+  </div>
+</section>
+
+<script>window.sessionToken = {{ session_token|tojson }}; window.toolBase = {{ base|tojson }};</script>
+<script src="/static/examenes.js"></script>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Administración{% endblock %}
+{% block header_title %}⚙️ Consola de administración{% endblock %}
+{% block header_sub %}Configura LTI, servicio de IA y visibilidad{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col" style="flex:1 1 auto">
+    {% if session_token %}<a href="/tools?session={{ session_token }}" class="btn btn-sm" style="text-decoration:none">← Volver a herramientas</a>{% else %}<a href="/demo" class="btn btn-sm" style="text-decoration:none">← Volver a la vista de revisión</a>{% endif %}
+    <form action="/admin/logout" method="post" style="display:inline"><button class="btn btn-sm" type="submit">Cerrar sesión admin</button></form>
+  </div>
+</div>
+
+{% if not configured %}
+<div class="alert">La herramienta no está configurada. Rellena los valores abajo y guárdalos. Hasta entonces, los lanzamientos LTI se rechazan.</div>
+{% else %}
+<div class="okbox">Configuración guardada. La herramienta está lista para recibir lanzamientos LTI.</div>
+{% endif %}
+
+{% if saved %}
+<div class="okbox">Ajustes guardados correctamente.</div>
+{% endif %}
+
+<div class="card">
+  <div style="font-size:13px;font-weight:700;margin-bottom:10px">URL de lanzamiento LTI (registra esta URL en Atenea/Moodle como Herramienta Externa)</div>
+  <div class="result-note" style="max-height:none">{{ lti_launch_url }}</div>
+  <div class="hint">Consumer key y secreto compartido: configúralos igual en el LMS y aquí.</div>
+</div>
+
+<div class="card">
+  <div style="font-size:13px;font-weight:700;margin-bottom:10px">Ajustes de ejecución</div>
+  <form id="settings-form">
+    <label>URL base de LAMB <span class="badge {% if settings.lamb_api_base_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.lamb_api_base_set %}configurado{% else %}pendiente{% endif %}</span></label>
+    <input type="text" name="lamb_api_base" value="{{ settings.lamb_api_base }}" placeholder="http://localhost:9099" />
+
+    <label>Clave de API de LAMB <span class="badge {% if settings.lamb_api_key_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.lamb_api_key_set %}configurada{% else %}pendiente{% endif %}</span></label>
+    <input type="password" name="lamb_api_key" placeholder="•••••••• (deja en blanco para no cambiar)" />
+
+    <label>Consumer key LTI <span class="badge {% if settings.lti_consumer_key_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.lti_consumer_key_set %}configurada{% else %}pendiente{% endif %}</span></label>
+    <input type="text" name="lti_consumer_key" value="{{ settings.lti_consumer_key }}" />
+
+    <label>Secreto compartido LTI <span class="badge {% if settings.lti_secret_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.lti_secret_set %}configurado{% else %}pendiente{% endif %}</span></label>
+    <input type="password" name="lti_secret" placeholder="•••••••• (deja en blanco para no cambiar)" />
+    <label>URL base de IA <span class="badge {% if settings.ia_base_url_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.ia_base_url_set %}configurada{% else %}pendiente{% endif %}</span></label>
+    <input type="text" name="ia_base_url" value="{{ settings.ia_base_url }}" placeholder="https://ia.upc.edu/api/v1" />
+
+    <label>API Key de IA <span class="badge {% if settings.ia_api_key_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.ia_api_key_set %}configurada{% else %}pendiente{% endif %}</span></label>
+    <input type="password" name="ia_api_key" placeholder="•••••••• (deja en blanco para no cambiar)" />
+
+    <label>Modelo de IA <span class="badge {% if settings.ia_model_set %}bg-alta{% else %}bg-baja{% endif %}">{% if settings.ia_model_set %}configurado{% else %}pendiente{% endif %}</span></label>
+    <input type="text" name="ia_model" value="{{ settings.ia_model }}" placeholder="gemini-..." />
+
+    <div class="hint">Los campos de contraseña se dejan en blanco para mantener el valor actual.</div>
+    <button class="btn pri" type="submit">Guardar ajustes</button>
+  </form>
+  <div id="admin-msg" class="small" style="margin-top:8px"></div>
+</div>
+
+<div class="card" style="margin-top:14px">
+  <div style="font-size:13px;font-weight:700;margin-bottom:10px">👁️ Visibilidad para el alumnado</div>
+  <div class="hint" style="margin-bottom:8px">Marca/desmarca para ocultar o mostrar cada herramienta al alumnado. Los cambios se aplican inmediatamente.</div>
+  <form id="visibility-form">
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px">
+      <thead>
+        <tr style="text-align:left;border-bottom:2px solid var(--border)">
+          <th style="padding:6px 8px">Herramienta</th>
+          <th style="padding:6px 8px;text-align:center">Visible para alumnado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tool in tools %}
+          {% set tvis = visibility | selectattr("tool_id", "equalto", tool.tool_id) | selectattr("tab_id", "equalto", "") | list %}
+          {% set vis_global = tvis[0].visible_for_students if tvis else 1 %}
+          <tr style="border-bottom:1px solid var(--border)">
+            <td style="padding:8px"><strong>{{ tool.label }}</strong></td>
+            <td style="padding:8px;text-align:center">
+              <label style="display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;margin:0">
+                <input type="checkbox" name="tool_{{ tool.tool_id }}" value="1" {% if vis_global == 1 %}checked{% endif %}
+                       onchange="toggleVisibility('{{ tool.tool_id }}', '', this.checked)" />
+                <span>{% if vis_global == 1 %}✅ Visible{% else %}🙈 Oculto{% endif %}</span>
+              </label>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </form>
+</div>
+
+<script>
+  document.getElementById("settings-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const res = await fetch("/admin/settings", { method: "POST", body: form });
+    if (res.ok) {
+      document.getElementById("admin-msg").textContent = "Guardado.";
+      document.getElementById("admin-msg").className = "small ok";
+      setTimeout(() => location.reload(), 600);
+    } else {
+      document.getElementById("admin-msg").textContent = "Error al guardar.";
+      document.getElementById("admin-msg").className = "small bad";
+    }
+  });
+
+  async function toggleVisibility(toolId, tabId, checked) {
+    const form = new FormData();
+    form.append("tool_id", toolId);
+    form.append("tab_id", tabId);
+    form.append("visible", checked ? "1" : "0");
+    const res = await fetch("/admin/visibility", { method: "POST", body: form });
+    if (!res.ok) {
+      alert("No se pudo guardar la visibilidad.");
+      location.reload();
+    }
+  }
+</script>
+{% endblock %}

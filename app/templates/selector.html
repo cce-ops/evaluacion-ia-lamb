@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Evaluación con IA — Herramientas{% endblock %}
+{% block header_title %}🤖 Evaluación con IA{% endblock %}
+{% block header_sub %}Elige la herramienta que quieres usar{% endblock %}
+{% block content %}
+<div class="card">
+  {% if demo %}
+  <div class="okbox" style="margin-bottom:12px">
+    <strong>Vista de demostración</strong> (sin LTI). En producción esta página se abre desde el aula virtual.
+  </div>
+  {% endif %}
+  {% if not ia_configurada %}
+  <div class="alert" style="background:#fffbeb;border-color:#fde68a;color:#92400e">
+    <strong>Servicio de IA sin configurar.</strong> Puedes revisar la interfaz, pero las acciones de IA
+    devolverán un aviso hasta que el administrador configure el servicio en <code>/admin</code>.
+  </div>
+  {% endif %}
+
+  {% if tools %}
+  <div class="grid">
+    {% for t in tools %}
+    <div class="card" style="padding:14px;margin:0;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:15px;font-weight:700">{{ t.icon }} {{ t.label }}</div>
+      <div class="small" style="flex:1">{{ t.desc }}</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <a href="{{ t.href }}" class="btn pri btn-sm">Abrir</a>
+        {% if t.instructor_only %}<span class="badge bg-media">Solo profesorado</span>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="alert">No hay herramientas disponibles para tu rol en este momento.</div>
+  {% endif %}
+
+  {% if is_instructor and not demo %}
+  <div class="okbox" style="margin-top:12px">
+    <strong>Profesorado:</strong>
+    <a href="/admin" style="text-decoration:underline">Administración</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

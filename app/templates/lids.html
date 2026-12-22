@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Diagnóstico de Ecodiseño — Rueda LIDS{% endblock %}
+{% block header_title %}🌿 Herramienta de Diagnóstico de Ecodiseño (Rueda LIDS){% endblock %}
+{% block header_sub %}100% gratuita · IA opcional · Rueda LIDS (Brezet & van Hemel){% endblock %}
+{% block content %}
+
+<!-- INTRO -->
+<section id="view-intro">
+  <div class="card">
+    <h2>¿Qué evalúa? <span class="help-q" data-tip="1) Elige Producto o Servicio. 2) Describe tu caso. 3) Responde 16 preguntas del 1 al 5. 4) Mira tu radar y tus 2 prioridades. 5) Lee sugerencias y, si quieres, genera con IA.">?</span></h2>
+    <p class="small">Cuestionario guiado por fases del ciclo de vida. 16 preguntas en 8 estrategias LIDS. Resultado: gráfico radar + sugerencias técnicas.</p>
+
+    <div class="tabs5" role="tablist">
+      <button class="tab active" id="tab-producto" data-modo="producto" onclick="cambiarModo('producto')">📦 Producto</button>
+      <button class="tab" id="tab-servicio" data-modo="servicio" onclick="cambiarModo('servicio')">🛎 Servicio</button>
+    </div>
+
+    <ol class="fases-lista" id="fases-producto">
+      <li><strong>Materiales:</strong> bajo impacto + reducción uso</li>
+      <li><strong>Producción:</strong> técnicas limpias</li>
+      <li><strong>Distribución:</strong> logística y embalaje</li>
+      <li><strong>Uso:</strong> consumo + vida útil</li>
+      <li><strong>Fin de vida:</strong> desmontaje y reciclaje</li>
+      <li><strong>Transversal:</strong> nuevo concepto</li>
+    </ol>
+    <ol class="fases-lista hidden" id="fases-servicio">
+      <li><strong>Materiales:</strong> recursos físicos + digitales</li>
+      <li><strong>Operación:</strong> infraestructura y procesos</li>
+      <li><strong>Distribución:</strong> canales y logística</li>
+      <li><strong>Uso:</strong> consumo usuario + energía</li>
+      <li><strong>Fin de vida:</strong> baja y transición</li>
+      <li><strong>Transversal:</strong> modelo de negocio</li>
+    </ol>
+
+    <div id="panel-producto">
+      <h3>📦 Tu producto <span class="help-q" data-tip="Nombre: ej. Diadema gaming plegable. Descripción: materiales, uso y fin de vida. La IA da consejos específicos.">?</span></h3>
+      <label>Nombre producto<input type="text" id="producto-nombre" maxlength="80" placeholder="Ej. Silla oficina modular" /></label>
+      <label>Descripción: materiales, uso, fin vida previsto<textarea id="producto-desc" rows="3" placeholder="Ej. Carcasa PP + estructura acero, uso oficina 8h/día, desmontable..."></textarea></label>
+    </div>
+
+    <div id="panel-servicio" class="hidden">
+      <h3>🛎 Tu servicio <span class="help-q" data-tip="Nombre: ej. Plataforma streaming vídeo. Descripción: infraestructura, usuarios, canal y qué pasa al cancelar.">?</span></h3>
+      <label>Nombre servicio<input type="text" id="servicio-nombre" maxlength="80" placeholder="Ej. Plataforma streaming vídeo" /></label>
+      <label>Descripción: infraestructura, usuarios, canal, fin de vida<textarea id="servicio-desc" rows="3" placeholder="Ej. CDN global + servidores eficientes, 10M usuarios, app móvil/web..."></textarea></label>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn pri" onclick="iniciar()">Comenzar Cuestionario</button>
+    </div>
+    <p class="small">Sin IA configurada funciona igual: sugerencias locales automáticas.</p>
+  </div>
+</section>
+
+<!-- CUESTIONARIO -->
+<section id="view-cuestionario" class="hidden">
+  <div class="card">
+    <p id="producto-tag" class="small"></p>
+    <p id="fase-actual" class="chart-title"></p>
+    <h2 id="pregunta-actual"></h2>
+    <span class="help-q" id="pregunta-help" data-tip="">?</span>
+    <p id="pregunta-desc" class="small"></p>
+    <p class="small">Valora del 1 (nada / mínimo) al 5 (excelente) según tu caso.</p>
+    <div id="opciones" role="radiogroup"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn secondary" id="btn-atras" onclick="atras()">← Atrás</button>
+      <button class="btn pri" id="btn-siguiente" onclick="siguiente()">Siguiente →</button>
+    </div>
+    <progress id="barra-progreso" value="0" max="100" style="width:100%"></progress>
+    <p id="progreso-texto" class="small"></p>
+  </div>
+</section>
+
+<!-- RESULTADOS -->
+<section id="view-resultados" class="hidden">
+  <div class="card">
+    <h2>Resultados del Diagnóstico</h2>
+    <p id="resumen-global"></p>
+    <div style="text-align:center"><canvas id="radarChart" width="600" height="600" style="max-width:100%"></canvas></div>
+    <div id="puntuaciones"></div>
+    <p class="small">Cada término se pinta según tu respuesta: <span style="color:#2e7d32">verde logrado (4–5)</span> · <span style="color:#fb8c00">naranja parcial (3)</span> · <span style="color:#e53935">rojo a mejorar (1–2)</span>.</p>
+
+    <h3>🔧 Sugerencias técnicas (offline, automáticas)</h3>
+    <div id="sugerencias-locales"></div>
+
+    <h3>🤖 Sugerencias con IA (opcional) <span class="help-q" data-tip="Si el resultado sale pobre, pulsa Regenerar: lo intenta de nuevo con otro modelo hasta dar 2 dimensiones completas.">?</span></h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn pri" onclick="generarIA()">Generar con IA</button>
+      <button class="btn secondary" onclick="generarIA()">↻ Regenerar</button>
+    </div>
+    <div id="sugerencias-output" class="small">Sugerencias locales ya visibles arriba. Usa IA solo si quieres redacción ampliada.</div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn secondary" onclick="exportar()">⬇ Exportar JSON</button>
+      <button class="btn secondary" onclick="window.print()">🖨 Imprimir / PDF</button>
+      <button class="btn secondary" onclick="location.reload()">Reiniciar</button>
+    </div>
+  </div>
+</section>
+
+<script>window.sessionToken = {{ session_token|tojson }}; window.toolBase = {{ base|tojson }};</script>
+<script src="/static/lids.js"></script>
+{% endblock %}
