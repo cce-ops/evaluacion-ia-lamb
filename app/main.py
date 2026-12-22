@@ -18,7 +18,6 @@ from fastapi.templating import Jinja2Templates
 from . import db, settings_store
 from .routers import (
     admin,
-    api,
     examenes,
     lids,
     lti_launch,
@@ -52,7 +51,6 @@ app.include_router(presentaciones.router)
 app.include_router(proyectos.router)
 app.include_router(examenes.router)
 app.include_router(lids.router)
-app.include_router(api.router)
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
